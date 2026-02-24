@@ -1,0 +1,98 @@
+---
+title: "Parameterized reporting introduction"
+author: Cecelia Williamson
+format: 
+  html:
+   embed-resources: true
+   html-table-processing: none
+params: 
+  independent_var: "Petal.Width"
+
+---
+
+```{r}
+#| label: setup
+#| echo: false
+#| warning: false
+#| message: false
+
+#Setup panel for quarto reporting script 
+#install.packages("reticulate")
+
+# to run quarto report on different parameters, use terminal and run with this syntax: quarto render report.qmd -P independent_var:Petal.Width
+#to write different reports to output files add -- output filename.html
+
+#load packages and assign standard variables for parameters
+library(tidyverse)
+library(kableExtra)
+library(stringr)
+library(DT)
+x_var <- params$independent_var
+x_var_label <- str_replace(x_var, "\\.", " ")
+```
+
+
+## An exploration of the iris dataset
+this analysis explores the dependent variable of Sepal width. quarto parameters are used to pass in the independent variables `r x_var_label`  and create reports. 
+
+### simplified dataset
+create an DT::datatable that lists variables: species, sepal.width, and the parameter for independent variable `r_x_var_label`
+```{r}
+#| echo: false
+#make a data datatable for the data
+iris %>% 
+  select(Species, all_of(x_var), Sepal.Width) %>%
+#good way to filter data 
+#filter(get(x_var) >.2)
+  DT::datatable()
+```
+
+
+### Summary Table
+static kable table that explores mean for dependent and independent variables
+```{r}
+#| echo: false
+iris %>%
+  group_by(Species) %>%
+  summarize(
+  mean_ind_var = mean(get(x_var)),
+  mean_dep_var = mean(Sepal.Width)
+  )%>%
+  knitr::kable(
+  col.names = c("Species", paste0("Mean",x_var_label), "Mean Sepal Width"),
+  align = c("r","c","c")  
+  ) 
+  
+  
+#use pipes to pass into kable extra for design elements
+  
+  
+
+```
+
+
+### Linear regression
+ggplot scatter plot between `r_x_var` and Sepal Width, colored by species
+```{r}
+#| echo: false
+#| fig-width: 6
+#| fig-height: 4
+#| fig-align: center
+
+ggplot(data= iris,
+  aes(x = get(x_var),
+      y = Sepal.Width,
+  color = Species))+
+  geom_point()+
+  labs( x = x_var_label,
+        y = "Sepal Width",
+  title = paste0("comparing sepal width against ", x_var_label, " by Species"))+
+  geom_smooth(method = 'lm', formula = 'y~x', se = F)+
+  theme_classic()
+```
+
+
+
+
+
+
